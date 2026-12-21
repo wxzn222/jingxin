@@ -1,0 +1,11 @@
+当前 EXE 对应源码整理版
+
+入口：entry.py
+完整流水线：app/run_all.py
+逐家审查：app/run_review.py
+看板和汇总表：app/report.py
+核心规则：app/precheck/review.py
+视觉模型调用：app/precheck/vision.py
+
+源码运行时，建议将 XSSJ_HOME 指向上级运行目录，或在开发源码目录下准备独立的输入、输出和工作区目录。
+构建环境仍使用原开发区中的 Python 环境；本目录不复制整套 Python 运行时。

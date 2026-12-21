@@ -1,0 +1,647 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "formal_review.v1",
+  "title": "形式审查智能体 -> 打分智能体 交接包",
+  "description": "契约冻结件。枚举即契约 §1/§2/§3.2/§3.3/§3.4，修改须走契约 §7 变更流程。",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "submission_id",
+    "review_result",
+    "reviewed_at",
+    "rule_version",
+    "identity",
+    "application",
+    "materials",
+    "issues",
+    "manual_review_required",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "formal_review.v1"
+    },
+    "submission_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "company_name": {
+      "type": "string"
+    },
+    "review_result": {
+      "enum": [
+        "PASS_FORMAL",
+        "RETURN_CORRECTION"
+      ],
+      "description": "RETURN_CORRECTION 时打分端不得进入正式评分"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "rule_version": {
+      "type": "string"
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "name",
+        "identity_confidence"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "declared_name": {
+          "type": "string"
+        },
+        "name_from_license": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unified_social_credit_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "identity_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anchor_file_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "application": {
+      "type": "object",
+      "required": [
+        "direct_pass_requested",
+        "direct_pass_conditions"
+      ],
+      "properties": {
+        "direct_pass_requested": {
+          "type": "boolean"
+        },
+        "direct_pass_conditions": {
+          "type": "array",
+          "description": "企业申报意图，不代表条件成立",
+          "items": {
+            "$ref": "#/$defs/direct_pass_condition"
+          }
+        },
+        "declared_from": {
+          "enum": [
+            "self_assessment",
+            "excel",
+            "both",
+            "unknown"
+          ]
+        },
+        "direct_pass_evidence_status": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/status"
+          }
+        },
+        "review_route": {
+          "enum": [
+            "direct",
+            "normal"
+          ],
+          "description": "申报路径，直通佐证有问题不自动降级"
+        },
+        "direct_pass_review_status": {
+          "enum": [
+            "evidence_confirmed",
+            "pending_manual",
+            "not_requested"
+          ],
+          "description": "仅佐证核验状态，不代表政策资格认定"
+        },
+        "scoring_eligible": {
+          "type": "boolean",
+          "description": "仅非直通、形式通过且无待人工事项时为true，打分端仍须检查最终结论"
+        }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "description": "材料地图——打分端定位原件的唯一依据",
+      "items": {
+        "$ref": "#/$defs/material"
+      }
+    },
+    "company_basic_info": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    },
+    "manual_review_required": {
+      "type": "boolean"
+    },
+    "conversion_warnings": {
+      "type": "array",
+      "description": "DOCX转换不完整或失败；相关未识别材料只交人工确认，不据此判定缺件。",
+      "items": {
+        "type": "object",
+        "required": ["file", "original_path", "status"],
+        "properties": {
+          "file": {"type": "string"},
+          "original_path": {"type": "string"},
+          "status": {"enum": ["partial", "failed"]}
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_archive"
+      ],
+      "properties": {
+        "source_archive": {
+          "type": "string"
+        },
+        "source_entry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "processing_trace_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file_index": {
+          "type": "object",
+          "description": "file_id -> 实际路径与页数，供打分端打开原件",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "original_path": {
+                "type": "string",
+                "description": "当path为DOCX转换后的审查PDF时，原始上传DOCX的路径。"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ai_missing_recheck": {
+      "type": "object",
+      "description": "仅缺件退回企业可选出现；AI定位原件后重跑原规则，不是直通资格或评分结论。",
+      "required": [
+        "version",
+        "requested_types",
+        "original_result",
+        "final_result",
+        "status",
+        "findings",
+        "unresolved_types",
+        "pages_checked",
+        "total_pages"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "original_result": {
+          "const": "RETURN_CORRECTION"
+        },
+        "final_result": {
+          "enum": [
+            "RETURN_CORRECTION",
+            "PASS_FORMAL"
+          ]
+        },
+        "status": {
+          "enum": [
+            "found",
+            "partial",
+            "not_found",
+            "unavailable"
+          ]
+        },
+        "requested_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unresolved_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pages_checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_pages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file_id",
+              "file",
+              "page",
+              "material_type",
+              "evidence_text"
+            ],
+            "properties": {
+              "file_id": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "material_type": {
+                "type": "string"
+              },
+              "evidence_text": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ai_manual_recheck": {
+      "type": "object",
+      "description": "待人工企业原件复核记录；仅修正原件事实并重跑规则，未解决事项保留人工。",
+      "required": [
+        "version",
+        "status",
+        "original_result",
+        "final_result",
+        "original_manual_review_required",
+        "final_manual_review_required",
+        "requested_checks",
+        "remaining_checks",
+        "findings",
+        "pages_checked",
+        "total_pages"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "original_result": {
+          "enum": [
+            "RETURN_CORRECTION",
+            "PASS_FORMAL"
+          ]
+        },
+        "final_result": {
+          "enum": [
+            "RETURN_CORRECTION",
+            "PASS_FORMAL"
+          ]
+        },
+        "status": {
+          "enum": [
+            "found",
+            "partial",
+            "not_found",
+            "unavailable"
+          ]
+        },
+        "pages_checked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_pages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "file_id",
+              "file",
+              "page",
+              "material_type",
+              "evidence_text"
+            ],
+            "properties": {
+              "file_id": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string"
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "material_type": {
+                "type": "string"
+              },
+              "evidence_text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "original_manual_review_required": {
+          "const": true
+        },
+        "final_manual_review_required": {
+          "type": "boolean"
+        },
+        "requested_checks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "remaining_checks": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "material_type": {
+      "enum": [
+        "self_assessment",
+        "business_license",
+        "social_security",
+        "credit_report",
+        "product_description",
+        "award_certificate",
+        "high_tech_certificate",
+        "provincial_rd_institution",
+        "equity_financing",
+        "financial_statement",
+        "audit_report",
+        "tax_filing_statement",
+        "research_expense_evidence",
+        "intellectual_property_evidence",
+        "innovation_achievement_evidence",
+        "growth_evidence",
+        "specialization_evidence",
+        "other",
+        "unreadable"
+      ]
+    },
+    "direct_pass_condition": {
+      "enum": [
+        "tech_award",
+        "high_tech_enterprise",
+        "provincial_rd_institution",
+        "equity_financing"
+      ]
+    },
+    "status": {
+      "enum": [
+        "PRESENT_READABLE_MATCHED",
+        "PRESENT_READABLE_UNMATCHED",
+        "PRESENT_UNREADABLE",
+        "MISSING",
+        "INVALID"
+      ]
+    },
+    "shallow_check": {
+      "enum": [
+        "readable",
+        "type_classified",
+        "subject_matched",
+        "period_identified",
+        "key_field_present",
+        "pages_complete",
+        "evidence_form_notice"
+      ]
+    },
+    "issue": {
+      "enum": [
+        "MISSING_REQUIRED",
+        "MISSING_DIRECT_PASS_EVIDENCE",
+        "FILE_UNOPENABLE",
+        "UNREADABLE",
+        "WRONG_MATERIAL_TYPE",
+        "SUBJECT_UNRESOLVED",
+        "SUBJECT_CONFLICT",
+        "INCOMPLETE_PAGES",
+        "FORMAT_INVALID",
+        "KEY_FIELD_MISSING",
+        "NONSTANDARD_EVIDENCE",
+        "DIRECT_EVIDENCE_INVALID",
+        "EVIDENCE_EXPIRED",
+        "SELF_DECLARE_UNREADABLE",
+        "INTELLECTUAL_PROPERTY_NOT_FOUND",
+        "CLUSTER_NAME_SUSPECT",
+        "ROSTER_MISSING"
+      ]
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "material_id",
+        "material_type",
+        "material_name",
+        "required",
+        "status",
+        "file_ids",
+        "page_refs",
+        "nonstandard",
+        "shallow_checks",
+        "confidence"
+      ],
+      "properties": {
+        "material_id": {
+          "type": "string",
+          "pattern": "^MAT-[0-9A-Za-z_-]+$"
+        },
+        "material_type": {
+          "$ref": "#/$defs/material_type"
+        },
+        "material_name": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "required_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "enum": [
+            "primary",
+            "supplementary"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "file_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "page_refs": {
+          "type": "array",
+          "description": "页码 1 起、闭区间。合并 PDF 必须给页码；status=MISSING 时允许为空",
+          "items": {
+            "type": "object",
+            "required": [
+              "file_id",
+              "pages"
+            ],
+            "properties": {
+              "file_id": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "nonstandard": {
+          "type": "boolean",
+          "description": "必填且不允许缺省；true 不自动表示不合格"
+        },
+        "nonstandard_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "detected_year": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shallow_checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shallow_check"
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "other_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extracted_fields": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "nonstandard": {
+                "const": true
+              }
+            },
+            "required": [
+              "nonstandard"
+            ]
+          },
+          "then": {
+            "required": [
+              "nonstandard_reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "MISSING"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "else": {
+            "properties": {
+              "file_ids": {
+                "minItems": 1
+              },
+              "page_refs": {
+                "minItems": 1
+              }
+            },
+            "description": "非 MISSING 的材料必须给出文件与页码定位"
+          }
+        }
+      ]
+    }
+  }
+}

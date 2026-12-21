@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+工作区/模型配置.json
+工作区/运行设置.json
+工作区/日志/
+工作区/缓存/
+工作区/任务/
+1 申报材料/
+2 企业名单/
+3 审查结果/
+验证/
+dist/
+build/
+_internal/
+*.exe
+*.log

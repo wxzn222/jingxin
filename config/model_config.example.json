@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "base_url": "https://example.invalid/v1",
+  "api_key": "在本机填写，不要提交真实密钥",
+  "model": "在本机填写",
+  "mode": "always",
+  "timeout": 120
+}
