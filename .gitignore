@@ -18,3 +18,9 @@ build/
 _internal/
 *.exe
 *.log
+# 本地验证产物和构建记录
+docs/*.log
+docs/*.txt
+docs/*.diff
+docs/backup-location.json
+docs/superpowers/
